@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>每日计划管理系统</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; background: #f5f6fa; color: #2c3e50; min-height: 100vh; }
+
+.topbar { background: #fff; border-bottom: 1px solid #e8eaed; padding: 10px 24px; display: flex; justify-content: space-between; align-items: center; }
+.topbar .logo { font-size: 17px; font-weight: 700; color: #1a73e8; }
+.topbar .user-info { display: flex; align-items: center; gap: 14px; font-size: 13px; }
+.topbar .user-info .username { color: #1a73e8; font-weight: 600; }
+.topbar button { padding: 5px 14px; border: 1px solid #dadce0; border-radius: 4px; background: #fff; cursor: pointer; font-size: 12px; color: #5f6368; }
+.topbar button:hover { background: #f1f3f4; }
+.topbar .btn-primary { background: #1a73e8; color: #fff; border: none; }
+.topbar .btn-primary:hover { background: #1557b0; }
+.topbar .btn-logout { color: #ea4335; border-color: #ea4335; }
+
+.page { display: none; }
+.page.active { display: block; }
+
+.home-container { max-width: 800px; margin: 80px auto; text-align: center; }
+.home-container h1 { font-size: 32px; color: #1a73e8; margin-bottom: 12px; }
+.home-container .subtitle { color: #5f6368; font-size: 16px; margin-bottom: 40px; }
+.feature-cards { display: flex; gap: 24px; margin-bottom: 48px; justify-content: center; }
+.feature-card { background: #fff; border-radius: 8px; padding: 28px 24px; width: 200px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.feature-card .icon { font-size: 32px; margin-bottom: 12px; }
+.feature-card h3 { font-size: 15px; margin-bottom: 8px; color: #202124; }
+.feature-card p { font-size: 12px; color: #5f6368; line-height: 1.6; }
+.home-buttons { display: flex; gap: 16px; justify-content: center; }
+.home-buttons button { padding: 12px 40px; font-size: 15px; border-radius: 6px; cursor: pointer; border: none; font-weight: 600; }
+.home-buttons .btn-login { background: #1a73e8; color: #fff; }
+.home-buttons .btn-login:hover { background: #1557b0; }
+.home-buttons .btn-register { background: #fff; color: #1a73e8; border: 2px solid #1a73e8; }
+.home-buttons .btn-register:hover { background: #e8f0fe; }
+
+.auth-container { max-width: 420px; margin: 60px auto; background: #fff; border-radius: 12px; padding: 40px; box-shadow: 0 1px 6px rgba(0,0,0,0.08); }
+.auth-container h2 { font-size: 22px; margin-bottom: 28px; text-align: center; color: #202124; }
+.form-group { margin-bottom: 20px; }
+.form-group label { display: block; font-size: 13px; color: #5f6368; margin-bottom: 6px; font-weight: 600; }
+.form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px 14px; border: 1px solid #dadce0; border-radius: 6px; font-size: 14px; outline: none; transition: border-color 0.2s; font-family: inherit; }
+.form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: #1a73e8; box-shadow: 0 0 0 2px rgba(26,115,232,0.15); }
+.form-group textarea { resize: vertical; min-height: 80px; }
+.auth-container button[type="submit"] { width: 100%; padding: 12px; background: #1a73e8; color: #fff; border: none; border-radius: 6px; font-size: 15px; font-weight: 600; cursor: pointer; }
+.auth-container button[type="submit"]:hover { background: #1557b0; }
+.auth-container .switch-link { text-align: center; margin-top: 20px; font-size: 13px; color: #5f6368; }
+.auth-container .switch-link a { color: #1a73e8; cursor: pointer; text-decoration: none; font-weight: 600; }
+.auth-container .switch-link a:hover { text-decoration: underline; }
+.msg-box { padding: 10px 14px; border-radius: 6px; font-size: 13px; margin-bottom: 16px; display: none; }
+.msg-error { background: #fce8e6; color: #ea4335; display: block; }
+.msg-success { background: #e6f4ea; color: #1e8e3e; display: block; }
+
+.plan-layout { display: flex; height: calc(100vh - 48px); }
+.left-panel { width: 340px; min-width: 340px; background: #fff; border-right: 1px solid #e8eaed; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.right-panel { flex: 1; overflow: auto; background: #f5f6fa; }
+
+.calendar-section { background: #fff; border-radius: 8px; overflow: hidden; border: 1px solid #e8eaed; }
+.calendar-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: #1a73e8; color: #fff; }
+.calendar-header button { background: none; border: none; color: #fff; cursor: pointer; font-size: 16px; padding: 2px 8px; border-radius: 4px; }
+.calendar-header button:hover { background: rgba(255,255,255,0.2); }
+.calendar-header .month-label { font-size: 14px; font-weight: 600; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+.calendar-grid .day-header { padding: 6px 0; font-size: 11px; color: #5f6368; background: #f8f9fa; font-weight: 600; }
+.calendar-grid .day-cell { padding: 6px 0; font-size: 12px; cursor: pointer; border-radius: 4px; transition: background 0.15s; }
+.calendar-grid .day-cell:hover { background: #e8f0fe; }
+.calendar-grid .day-cell.today { background: #1a73e8; color: #fff; font-weight: 700; border-radius: 50%; }
+.calendar-grid .day-cell.has-plan::after { content: ''; display: block; width: 4px; height: 4px; background: #f9ab00; border-radius: 50%; margin: 1px auto 0; }
+.calendar-grid .day-cell.today.has-plan::after { background: #fff; }
+.calendar-grid .day-cell.empty { cursor: default; }
+
+.stats-row { display: flex; gap: 8px; }
+.stat-card { flex: 1; background: #f8f9fa; border-radius: 6px; padding: 10px 6px; text-align: center; border: 1px solid #e8eaed; }
+.stat-card .stat-num { font-size: 22px; font-weight: 700; }
+.stat-card .stat-label { font-size: 10px; color: #5f6368; margin-top: 2px; }
+.stat-card.stat-total .stat-num { color: #1a73e8; }
+.stat-card.stat-done .stat-num { color: #1e8e3e; }
+.stat-card.stat-progress .stat-num { color: #f9ab00; }
+.stat-card.stat-pending .stat-num { color: #ea4335; }
+
+.progress-bar-wrap { background: #e8eaed; border-radius: 10px; height: 6px; margin-top: 6px; overflow: hidden; }
+.progress-bar-fill { height: 100%; background: #1e8e3e; border-radius: 10px; transition: width 0.3s; }
+
+.section-title { font-size: 13px; font-weight: 700; color: #202124; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 2px solid #1a73e8; display: flex; justify-content: space-between; align-items: center; }
+
+.keyplan-list { list-style: none; }
+.keyplan-list li { padding: 7px 8px; border-bottom: 1px solid #f1f3f4; display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; transition: background 0.15s; border-radius: 4px; }
+.keyplan-list li:hover { background: #f8f9fa; }
+.keyplan-list li.completed .keyplan-text { color: #9aa0a6; text-decoration: line-through; }
+.keyplan-list li .check-box { width: 16px; height: 16px; border: 2px solid #dadce0; border-radius: 3px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 0.2s; font-size: 10px; }
+.keyplan-list li.completed .check-box { background: #1e8e3e; border-color: #1e8e3e; color: #fff; }
+.keyplan-list li .keyplan-text { flex: 1; }
+.keyplan-list li .delete-plan { color: #ea4335; cursor: pointer; font-size: 14px; padding: 0 4px; visibility: hidden; border: none; background: none; }
+.keyplan-list li:hover .delete-plan { visibility: visible; }
+.keyplan-add { display: flex; gap: 6px; margin-top: 6px; }
+.keyplan-add input { flex: 1; padding: 6px 8px; border: 1px solid #dadce0; border-radius: 4px; font-size: 12px; outline: none; }
+.keyplan-add input:focus { border-color: #1a73e8; }
+.keyplan-add button { padding: 6px 12px; background: #1a73e8; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 11px; white-space: nowrap; }
+
+.review-section textarea { width: 100%; padding: 8px; border: 1px solid #dadce0; border-radius: 6px; font-size: 12px; resize: vertical; min-height: 55px; font-family: inherit; outline: none; }
+.review-section textarea:focus { border-color: #1a73e8; }
+
+.month-table-wrap { padding: 12px; }
+.month-table-wrap .table-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.month-table-wrap .table-title { font-size: 14px; font-weight: 700; color: #202124; }
+.month-table-wrap .legend { display: flex; gap: 14px; font-size: 11px; color: #5f6368; align-items: center; }
+.legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 3px; vertical-align: middle; }
+.legend .dot.red { background: #ea4335; }
+.legend .dot.yellow { background: #f9ab00; }
+.legend .dot.green { background: #1e8e3e; }
+.legend .dot.white { background: #fff; border: 1px solid #dadce0; }
+
+.month-grid { overflow-x: auto; overflow-y: visible; background: #fff; border: 1px solid #e8eaed; border-radius: 8px; max-height: calc(100vh - 100px); }
+.month-grid table { border-collapse: collapse; table-layout: fixed; min-width: 100%; }
+.month-grid th { position: sticky; top: 0; z-index: 2; background: #f8f9fa; padding: 6px 2px; font-size: 10px; font-weight: 600; color: #5f6368; text-align: center; border-bottom: 2px solid #e8eaed; border-right: 1px solid #f1f3f4; min-width: 100px; }
+.month-grid th.time-header { position: sticky; left: 0; z-index: 4; background: #f8f9fa; min-width: 72px; width: 72px; max-width: 72px; font-size: 11px; }
+.month-grid th.today-col { background: #e8f0fe; color: #1a73e8; font-weight: 700; }
+.month-grid th .day-num { display: block; font-size: 13px; }
+.month-grid th .day-week { display: block; font-size: 9px; color: #9aa0a6; font-weight: 400; }
+.month-grid th.today-col .day-week { color: #1a73e8; }
+.month-grid td { padding: 0; border-right: 1px solid #f1f3f4; border-bottom: 1px solid #f1f3f4; min-height: 38px; position: relative; vertical-align: top; }
+.month-grid td.time-col { position: sticky; left: 0; z-index: 1; background: #f8f9fa; text-align: center; font-size: 10px; color: #5f6368; font-weight: 600; border-right: 2px solid #e8eaed; min-width: 72px; width: 72px; max-width: 72px; padding: 4px 4px; white-space: nowrap; vertical-align: middle; }
+.month-grid td.today-col { background: #e8f0fe22; }
+.month-grid td .cell-inner { display: flex; align-items: stretch; min-height: 38px; }
+.month-grid td .cell-status { width: 18px; min-width: 18px; display: flex; align-items: flex-start; justify-content: center; cursor: pointer; padding-top: 5px; }
+.month-grid td .cell-status .indicator { width: 8px; height: 8px; border-radius: 50%; background: transparent; transition: background 0.2s; flex-shrink: 0; }
+.month-grid td .cell-status .indicator.pending { background: #ea4335; }
+.month-grid td .cell-status .indicator.progress { background: #f9ab00; }
+.month-grid td .cell-status .indicator.done { background: #1e8e3e; }
+.month-grid td .cell-content { flex: 1; min-width: 60px; }
+.month-grid td .cell-content textarea { display: block; width: 100%; border: none; padding: 4px 4px; font-size: 11px; outline: none; background: transparent; font-family: inherit; resize: none; overflow: hidden; line-height: 1.5; min-height: 28px; }
+.month-grid td .cell-content textarea:focus { background: #e8f0fe; box-shadow: inset 0 0 0 2px #1a73e8; }
+.month-grid td:hover { background: #f8f9fa; }
+.month-grid td.today-col:hover { background: #e8f0fe44; }
+.month-grid tr.current-hour td { border-top: 2px solid #1a73e855; border-bottom: 2px solid #1a73e855; }
+
+.toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); padding: 10px 24px; border-radius: 6px; font-size: 13px; color: #fff; z-index: 9999; animation: fadeInOut 2s ease; pointer-events: none; }
+.toast.success { background: #1e8e3e; }
+.toast.error { background: #ea4335; }
+@keyframes fadeInOut { 0% { opacity: 0; top: 0; } 15% { opacity: 1; top: 20px; } 85% { opacity: 1; top: 20px; } 100% { opacity: 0; top: 0; } }
+
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #dadce0; border-radius: 3px; }
+
+.admin-container { max-width: 900px; margin: 40px auto; padding: 0 20px; }
+.admin-stats { display: flex; gap: 16px; margin-bottom: 28px; }
+.admin-stat-card { background: #fff; border-radius: 8px; padding: 20px 28px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.admin-stat-card .big-num { font-size: 36px; font-weight: 700; color: #1a73e8; }
+.admin-stat-card .big-label { font-size: 13px; color: #5f6368; margin-top: 4px; }
+.admin-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.admin-table th { background: #f8f9fa; padding: 12px 16px; font-size: 13px; font-weight: 600; color: #5f6368; text-align: left; border-bottom: 2px solid #e8eaed; }
+.admin-table td { padding: 10px 16px; border-bottom: 1px solid #f1f3f4; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<div id="topbar" class="topbar" style="display:none;">
+  <span class="logo">📋 每日计划管理系统</span>
+  <div class="user-info">
+    <span id="topbar-username" class="username"></span>
+    <button class="btn-primary" onclick="navigateTo('plan')">我的计划</button>
+    <button id="btn-admin-entry" onclick="navigateTo('admin')" style="display:none;">管理后台</button>
+    <button class="btn-logout" onclick="logout()">退出登录</button>
+  </div>
+</div>
+
+<!-- 首页 -->
+<div id="page-home" class="page active">
+  <div style="padding:16px 24px;display:flex;align-items:center;border-bottom:1px solid #e8eaed;background:#fff;">
+    <span style="font-size:18px;font-weight:700;color:#1a73e8;">📋 每日计划管理系统</span>
+  </div>
+  <div class="home-container">
+    <h1>高效管理你的每一天</h1>
+    <p class="subtitle">月度矩阵计划 · 时间轴管理 · 重点追踪 · 复盘反思</p>
+    <div class="feature-cards">
+      <div class="feature-card"><div class="icon">📅</div><h3>月度总览</h3><p>整月计划一目了然，每天×每小时矩阵式管理</p></div>
+      <div class="feature-card"><div class="icon">📊</div><h3>自动统计</h3><p>今日/本月完成率、进度条实时更新</p></div>
+      <div class="feature-card"><div class="icon">🎯</div><h3>重点计划</h3><p>月度重点事项追踪，完成后自动标记</p></div>
+    </div>
+    <div class="home-buttons">
+      <button class="btn-login" onclick="navigateTo('login')">登 录</button>
+      <button class="btn-register" onclick="navigateTo('register')">注 册</button>
+    </div>
+  </div>
+</div>
+
+<!-- 注册页 -->
+<div id="page-register" class="page">
+  <div style="padding:14px 24px;background:#fff;border-bottom:1px solid #e8eaed;">
+    <span style="font-size:14px;color:#5f6368;cursor:pointer;" onclick="navigateTo('home')">← 返回首页</span>
+  </div>
+  <div class="auth-container">
+    <h2>用户注册</h2>
+    <div id="reg-msg" class="msg-box"></div>
+    <form id="register-form" onsubmit="handleRegister(event)">
+      <div class="form-group"><label>用户名 <span style="color:#ea4335">*</span></label><input type="text" id="reg-username" placeholder="支持中文、英文、数字" maxlength="20" required></div>
+      <div class="form-group"><label>手机号 <span style="color:#ea4335">*</span></label><input type="text" id="reg-phone" placeholder="请输入11位手机号" maxlength="11" required></div>
+      <div class="form-group"><label>密码 <span style="color:#ea4335">*</span></label><input type="password" id="reg-password" placeholder="至少6位密码" minlength="6" required></div>
+      <div class="form-group"><label>确认密码 <span style="color:#ea4335">*</span></label><input type="password" id="reg-password2" placeholder="再次输入密码" minlength="6" required></div>
+      <button type="submit">注 册</button>
+    </form>
+    <div class="switch-link">已有账号？<a onclick="navigateTo('login')">去登录</a></div>
+  </div>
+</div>
+
+<!-- 登录页 -->
+<div id="page-login" class="page">
+  <div style="padding:14px 24px;background:#fff;border-bottom:1px solid #e8eaed;">
+    <span style="font-size:14px;color:#5f6368;cursor:pointer;" onclick="navigateTo('home')">← 返回首页</span>
+  </div>
+  <div class="auth-container">
+    <h2>用户登录</h2>
+    <div id="login-msg" class="msg-box"></div>
+    <form id="login-form" onsubmit="handleLogin(event)">
+      <div class="form-group"><label>用户名</label><input type="text" id="login-username" placeholder="请输入用户名" required></div>
+      <div class="form-group"><label>密码</label><input type="password" id="login-password" placeholder="请输入密码" required></div>
+      <button type="submit">登 录</button>
+    </form>
+    <div class="switch-link">还没有账号？<a onclick="navigateTo('register')">去注册</a></div>
+  </div>
+</div>
+
+<!-- 计划主页面 -->
+<div id="page-plan" class="page">
+  <div class="plan-layout">
+    <div class="left-panel">
+      <div class="calendar-section">
+        <div class="calendar-header">
+          <button onclick="changeMonth(-1)">◀</button>
+          <span class="month-label" id="cal-month-label"></span>
+          <button onclick="changeMonth(1)">▶</button>
+        </div>
+        <div class="calendar-grid" id="calendar-grid"></div>
+      </div>
+
+      <div>
+        <div class="section-title">📋 今日计划情况</div>
+        <div class="stats-row">
+          <div class="stat-card stat-total"><div class="stat-num" id="today-total">0</div><div class="stat-label">总计</div></div>
+          <div class="stat-card stat-done"><div class="stat-num" id="today-done">0</div><div class="stat-label">已完成</div></div>
+          <div class="stat-card stat-progress"><div class="stat-num" id="today-progress">0</div><div class="stat-label">进行中</div></div>
+          <div class="stat-card stat-pending"><div class="stat-num" id="today-pending">0</div><div class="stat-label">未开始</div></div>
+        </div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill" id="today-progress-bar" style="width:0%"></div></div>
+      </div>
+
+      <div>
+        <div class="section-title">📊 本月计划情况</div>
+        <div class="stats-row">
+          <div class="stat-card stat-total"><div class="stat-num" id="month-total">0</div><div class="stat-label">总计</div></div>
+          <div class="stat-card stat-done"><div class="stat-num" id="month-done">0</div><div class="stat-label">已完成</div></div>
+          <div class="stat-card stat-progress"><div class="stat-num" id="month-progress">0</div><div class="stat-label">进行中</div></div>
+          <div class="stat-card stat-pending"><div class="stat-num" id="month-pending">0</div><div class="stat-label">未开始</div></div>
+        </div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill" id="month-progress-bar" style="width:0%"></div></div>
+      </div>
+
+      <div>
+        <div class="section-title">⭐ 本月重点计划 <span style="font-size:10px;color:#5f6368;font-weight:400;">（点击切换完成）</span></div>
+        <ul class="keyplan-list" id="keyplan-list"></ul>
+        <div class="keyplan-add">
+          <input type="text" id="keyplan-input" placeholder="添加本月重点计划..." maxlength="100">
+          <button onclick="addKeyPlan()">添加</button>
+        </div>
+      </div>
+
+      <div class="review-section">
+        <div class="section-title">📝 本月计划复盘</div>
+        <textarea id="month-review" placeholder="记录本月计划执行情况..." onchange="saveReview()"></textarea>
+      </div>
+
+      <div class="review-section">
+        <div class="section-title">💭 反思</div>
+        <textarea id="month-reflection" placeholder="记录本月的反思与感悟..." onchange="saveReview()"></textarea>
+      </div>
+    </div>
+
+    <div class="right-panel">
+      <div class="month-table-wrap">
+        <div class="table-header">
+          <span class="table-title">📝 月度计划矩阵（<span id="matrix-month-label"></span>）</span>
+          <div class="legend">
+            <span><span class="dot white"></span> 未开始</span>
+            <span><span class="dot yellow"></span> 进行中</span>
+            <span><span class="dot green"></span> 已完成</span>
+            <span style="color:#9aa0a6;">| 点击左侧色块切换状态</span>
+          </div>
+        </div>
+        <div class="month-grid" id="month-grid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 管理员后台 -->
+<div id="page-admin" class="page">
+  <div class="admin-container">
+    <h2 style="margin-bottom:24px;color:#202124;">管理员后台</h2>
+    <div class="admin-stats">
+      <div class="admin-stat-card"><div class="big-num" id="admin-user-count">0</div><div class="big-label">总注册用户数</div></div>
+    </div>
+    <h3 style="margin-bottom:12px;font-size:15px;color:#202124;">用户列表</h3>
+    <table class="admin-table"><thead><tr><th>序号</th><th>用户名</th><th>手机号</th><th>注册时间</th><th>操作</th></tr></thead><tbody id="admin-user-table"></tbody></table>
+  </div>
+</div>
+
+<div id="toast" class="toast" style="display:none;"></div>
+
+<script>
+// ==================== API 封装 ====================
+async function api(url, options = {}) {
+  const res = await fetch(url, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options,
+    body: options.body ? JSON.stringify(options.body) : undefined
+  });
+  const data = await res.json();
+  if (!res.ok && data.error) {
+    if (res.status === 401) { navigateTo('login'); showToast('请先登录', 'error'); }
+    throw new Error(data.error);
+  }
+  return data;
+}
+
+const API = {
+  me: () => api('/api/me'),
+  register: (body) => api('/api/register', { method: 'POST', body }),
+  login: (body) => api('/api/login', { method: 'POST', body }),
+  logout: () => api('/api/logout', { method: 'POST' }),
+  getPlans: (date) => api('/api/plans?date=' + date),
+  savePlan: (body) => api('/api/plans', { method: 'PUT', body }),
+  getMonthPlans: (year, month) => api('/api/plans/month?year=' + year + '&month=' + month),
+  getKeyPlans: (month) => api('/api/keyplans?month=' + month),
+  addKeyPlan: (body) => api('/api/keyplans', { method: 'POST', body }),
+  updateKeyPlan: (id, body) => api('/api/keyplans/' + id, { method: 'PUT', body }),
+  deleteKeyPlan: (id) => api('/api/keyplans/' + id, { method: 'DELETE' }),
+  getReview: (month) => api('/api/reviews?month=' + month),
+  saveReview: (body) => api('/api/reviews', { method: 'PUT', body }),
+  adminUsers: () => api('/api/admin/users'),
+  adminDeleteUser: (username) => api('/api/admin/users/' + username, { method: 'DELETE' })
+};
+
+// ==================== 全局状态 ====================
+let currentUser = null;
+let calendarYear, calendarMonth;
+let monthPlanCache = {}; // 缓存当月所有计划 { date: { slotId: {content, status} } }
+
+const TIME_SLOTS = [];
+for (let h = 6; h <= 23; h++) TIME_SLOTS.push({ label: h + ':00', id: 's'+h });
+for (let h = 0; h <= 5; h++) TIME_SLOTS.push({ label: '次日 ' + h + ':00', id: 'sn'+h });
+
+// ==================== 工具函数 ====================
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function formatDate(d) { return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function fmt(n) { return String(n).padStart(2,'0'); }
+function daysInMonth(y, m) { return new Date(y, m, 0).getDate(); }
+function monthKey() { return calendarYear + '-' + fmt(calendarMonth); }
+function getWeekDay(y, m, d) { return ['日','一','二','三','四','五','六'][new Date(y, m-1, d).getDay()]; }
+
+function getPlan(date, slotId) {
+  if (monthPlanCache[date] && monthPlanCache[date][slotId]) {
+    return monthPlanCache[date][slotId];
+  }
+  return { content: '', status: '未开始' };
+}
+
+// ==================== 导航 ====================
+function navigateTo(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  let target = document.getElementById('page-' + page);
+  if (target) target.classList.add('active');
+  let topbar = document.getElementById('topbar');
+  if (page === 'home' || page === 'login' || page === 'register') {
+    topbar.style.display = 'none';
+  } else {
+    topbar.style.display = 'flex';
+  }
+  if (page === 'plan' && currentUser) initPlanPage();
+  if (page === 'admin' && currentUser && currentUser.isAdmin) initAdminPage();
+}
+
+function showToast(msg, type) {
+  let t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast ' + type; t.style.display = 'block';
+  setTimeout(() => { t.style.display = 'none'; }, 2000);
+}
+
+function showMsg(el, msg, type) {
+  el.textContent = msg;
+  el.className = 'msg-box msg-' + type;
+  el.style.removeProperty('display');
+}
+
+// ==================== 注册 ====================
+async function handleRegister(e) {
+  e.preventDefault();
+  let msgEl = document.getElementById('reg-msg');
+  msgEl.className = 'msg-box';
+  msgEl.style.removeProperty('display');
+  msgEl.textContent = '';
+
+  let username = document.getElementById('reg-username').value.trim();
+  let phone = document.getElementById('reg-phone').value.trim();
+  let pwd = document.getElementById('reg-password').value;
+  let pwd2 = document.getElementById('reg-password2').value;
+
+  if (!username || !phone || !pwd) { showMsg(msgEl, '请填写所有必填项', 'error'); return; }
+  if (!/^[一-龥a-zA-Z0-9]+$/.test(username)) { showMsg(msgEl, '用户名只能包含中文、英文、数字', 'error'); return; }
+  if (!/^\d{11}$/.test(phone)) { showMsg(msgEl, '请输入正确的11位手机号', 'error'); return; }
+  if (pwd.length < 6) { showMsg(msgEl, '密码至少6位', 'error'); return; }
+  if (pwd !== pwd2) { showMsg(msgEl, '两次密码不一致', 'error'); return; }
+
+  try {
+    await API.register({ username, phone, password: pwd });
+    showToast('注册成功！请登录', 'success');
+    setTimeout(() => navigateTo('login'), 500);
+  } catch (err) {
+    showMsg(msgEl, err.message, 'error');
+  }
+}
+
+// ==================== 登录 ====================
+async function handleLogin(e) {
+  e.preventDefault();
+  let msgEl = document.getElementById('login-msg');
+  msgEl.className = 'msg-box';
+  msgEl.style.removeProperty('display');
+  msgEl.textContent = '';
+
+  let username = document.getElementById('login-username').value.trim();
+  let pwd = document.getElementById('login-password').value;
+  if (!username || !pwd) { showMsg(msgEl, '请输入用户名和密码', 'error'); return; }
+
+  try {
+    let res = await API.login({ username, password: pwd });
+    currentUser = res.user;
+    document.getElementById('topbar-username').textContent = currentUser.username;
+    document.getElementById('btn-admin-entry').style.display = currentUser.is_admin ? 'inline-block' : 'none';
+    let now = new Date();
+    calendarYear = now.getFullYear();
+    calendarMonth = now.getMonth() + 1;
+    showToast('登录成功', 'success');
+    navigateTo('plan');
+  } catch (err) {
+    showMsg(msgEl, err.message, 'error');
+  }
+}
+
+async function logout() {
+  try { await API.logout(); } catch (e) {}
+  currentUser = null;
+  monthPlanCache = {};
+  navigateTo('home');
+  showToast('已退出登录', 'success');
+}
+
+// ==================== 日历 ====================
+async function changeMonth(delta) {
+  calendarMonth += delta;
+  if (calendarMonth > 12) { calendarMonth = 1; calendarYear++; }
+  if (calendarMonth < 1) { calendarMonth = 12; calendarYear--; }
+  monthPlanCache = {};
+  await loadMonthPlans();
+  renderCalendar();
+  renderMonthGrid();
+  await loadKeyPlans();
+  await loadReview();
+  updateStats();
+}
+
+async function loadMonthPlans() {
+  try {
+    let res = await API.getMonthPlans(calendarYear, calendarMonth);
+    monthPlanCache = res.plans;
+  } catch (e) {
+    monthPlanCache = {};
+  }
+}
+
+function renderCalendar() {
+  document.getElementById('cal-month-label').textContent = calendarYear + '年 ' + calendarMonth + '月';
+  let grid = document.getElementById('calendar-grid');
+  let html = '';
+  ['日','一','二','三','四','五','六'].forEach(h => { html += '<div class="day-header">' + h + '</div>'; });
+  let firstDay = new Date(calendarYear, calendarMonth - 1, 1).getDay();
+  let totalDays = daysInMonth(calendarYear, calendarMonth);
+  let today = formatDate(new Date());
+
+  for (let i = 0; i < firstDay; i++) html += '<div class="day-cell empty"></div>';
+  for (let d = 1; d <= totalDays; d++) {
+    let ds = calendarYear + '-' + fmt(calendarMonth) + '-' + fmt(d);
+    let cls = 'day-cell';
+    if (ds === today) cls += ' today';
+    if (monthPlanCache[ds] && Object.keys(monthPlanCache[ds]).length > 0) cls += ' has-plan';
+    html += '<div class="' + cls + '" onclick="scrollToDay(\'' + ds + '\')">' + d + '</div>';
+  }
+  grid.innerHTML = html;
+}
+
+function scrollToDay(ds) {
+  let col = document.getElementById('col-' + ds);
+  if (col) {
+    col.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    col.style.transition = 'none';
+    col.style.background = '#fce8e6';
+    setTimeout(() => { col.style.transition = 'background 0.5s'; col.style.background = ''; }, 300);
+  }
+}
+
+// ==================== 月度矩阵表格 ====================
+function renderMonthGrid() {
+  document.getElementById('matrix-month-label').textContent = calendarYear + '年 ' + calendarMonth + '月';
+  let totalDays = daysInMonth(calendarYear, calendarMonth);
+  let today = formatDate(new Date());
+  let todayD = new Date().getDate();
+  let todayM = new Date().getMonth() + 1;
+  let todayY = new Date().getFullYear();
+  let isCurrentMonth = (calendarYear === todayY && calendarMonth === todayM);
+  let curHour = new Date().getHours();
+
+  let html = '<table><thead><tr><th class="time-header">时间</th>';
+  for (let d = 1; d <= totalDays; d++) {
+    let ds = calendarYear + '-' + fmt(calendarMonth) + '-' + fmt(d);
+    let isToday = isCurrentMonth && d === todayD;
+    html += '<th class="' + (isToday ? 'today-col' : '') + '" id="col-' + ds + '"><span class="day-num">' + d + '</span><span class="day-week">' + getWeekDay(calendarYear, calendarMonth, d) + '</span></th>';
+  }
+  html += '</tr></thead><tbody>';
+
+  TIME_SLOTS.forEach(slot => {
+    let slotHour = parseInt(slot.id.replace('sn','').replace('s',''));
+    let isSlotNight = slot.id.startsWith('sn');
+    let highlightRow = false;
+    if (isCurrentMonth) {
+      if (!isSlotNight && slotHour === curHour) highlightRow = true;
+      if (isSlotNight && curHour === slotHour && curHour >= 0 && curHour <= 5) highlightRow = true;
+    }
+
+    html += '<tr class="' + (highlightRow ? 'current-hour' : '') + '"><td class="time-col">' + slot.label + '</td>';
+
+    for (let d = 1; d <= totalDays; d++) {
+      let ds = calendarYear + '-' + fmt(calendarMonth) + '-' + fmt(d);
+      let isToday = isCurrentMonth && d === todayD;
+      let plan = getPlan(ds, slot.id);
+      let hasContent = plan.content && plan.content.trim() !== '';
+      let statusCls = '';
+      if (hasContent) {
+        if (plan.status === '进行中') statusCls = 'progress';
+        else if (plan.status === '已完成') statusCls = 'done';
+        else statusCls = 'pending';
+      }
+      let tip = hasContent ? '点击切换状态' : '请先填写计划内容';
+
+      html += '<td class="' + (isToday ? 'today-col' : '') + '"><div class="cell-inner">';
+      html += '<div class="cell-status" onclick="cycleStatus(\'' + ds + '\',\'' + slot.id + '\',this)" title="' + tip + '">';
+      html += '<span class="indicator ' + statusCls + '"></span></div>';
+      html += '<div class="cell-content"><textarea data-date="' + ds + '" data-slot="' + slot.id + '" onchange="saveCell(this)" onblur="saveCell(this)" oninput="autoResize(this)">' + escHtml(plan.content) + '</textarea></div>';
+      html += '</div></td>';
+    }
+    html += '</tr>';
+  });
+
+  html += '</tbody></table>';
+  document.getElementById('month-grid').innerHTML = html;
+  document.querySelectorAll('#month-grid textarea').forEach(autoResize);
+}
+
+function autoResize(ta) {
+  ta.style.height = 'auto';
+  ta.style.height = ta.scrollHeight + 'px';
+}
+
+async function saveCell(ta) {
+  let date = ta.dataset.date;
+  let slotId = ta.dataset.slot;
+  let content = ta.value.trim();
+  let curPlan = getPlan(date, slotId);
+  let oldHasContent = curPlan.content && curPlan.content.trim() !== '';
+
+  try {
+    await API.savePlan({ date, slot_id: slotId, content, status: curPlan.status });
+    // 更新缓存
+    if (!monthPlanCache[date]) monthPlanCache[date] = {};
+    if (!content && curPlan.status === '未开始') {
+      delete monthPlanCache[date][slotId];
+    } else {
+      monthPlanCache[date][slotId] = { content, status: curPlan.status };
+    }
+    // 更新指示器
+    if (!oldHasContent && content) {
+      let td = ta.closest('td');
+      let ind = td.querySelector('.indicator');
+      if (ind) { ind.className = 'indicator pending'; }
+      let cs = td.querySelector('.cell-status');
+      if (cs) { cs.title = '点击切换状态'; }
+    } else if (oldHasContent && !content) {
+      let td = ta.closest('td');
+      let ind = td.querySelector('.indicator');
+      if (ind) { ind.className = 'indicator'; }
+      let cs = td.querySelector('.cell-status');
+      if (cs) { cs.title = '请先填写计划内容'; }
+    }
+    autoResize(ta);
+    updateStats();
+    renderCalendar();
+  } catch (e) {
+    showToast('保存失败: ' + e.message, 'error');
+  }
+}
+
+async function cycleStatus(date, slotId, el) {
+  let plan = getPlan(date, slotId);
+  let hasContent = plan.content && plan.content.trim() !== '';
+  if (!hasContent) {
+    showToast('请先填写计划内容', 'error');
+    return;
+  }
+  let next;
+  if (plan.status === '未开始' || !plan.status) next = '进行中';
+  else if (plan.status === '进行中') next = '已完成';
+  else next = '未开始';
+
+  try {
+    await API.savePlan({ date, slot_id: slotId, content: plan.content, status: next });
+    if (!monthPlanCache[date]) monthPlanCache[date] = {};
+    monthPlanCache[date][slotId] = { content: plan.content, status: next };
+    let ind = el.querySelector('.indicator');
+    ind.className = 'indicator ' + (next === '未开始' ? 'pending' : next === '进行中' ? 'progress' : 'done');
+    updateStats();
+  } catch (e) {
+    showToast('操作失败', 'error');
+  }
+}
+
+// ==================== 统计 ====================
+function updateStats() {
+  let today = formatDate(new Date());
+  // 今日统计
+  let todayPlans = [];
+  if (monthPlanCache[today]) {
+    for (let sid in monthPlanCache[today]) {
+      todayPlans.push(monthPlanCache[today][sid]);
+    }
+  }
+  let tDone = todayPlans.filter(p => p.status === '已完成').length;
+  let tProgress = todayPlans.filter(p => p.status === '进行中').length;
+  let tPending = todayPlans.filter(p => p.status === '未开始').length;
+  let tTotal = todayPlans.length;
+  document.getElementById('today-total').textContent = tTotal;
+  document.getElementById('today-done').textContent = tDone;
+  document.getElementById('today-progress').textContent = tProgress;
+  document.getElementById('today-pending').textContent = tPending;
+  document.getElementById('today-progress-bar').style.width = tTotal > 0 ? Math.round(tDone / tTotal * 100) + '%' : '0%';
+
+  // 本月统计
+  let all = [];
+  for (let d in monthPlanCache) {
+    for (let s in monthPlanCache[d]) {
+      all.push(monthPlanCache[d][s]);
+    }
+  }
+  let mDone = all.filter(p => p.status === '已完成').length;
+  let mProgress = all.filter(p => p.status === '进行中').length;
+  let mPending = all.filter(p => p.status === '未开始').length;
+  let mTotal = all.length;
+  document.getElementById('month-total').textContent = mTotal;
+  document.getElementById('month-done').textContent = mDone;
+  document.getElementById('month-progress').textContent = mProgress;
+  document.getElementById('month-pending').textContent = mPending;
+  document.getElementById('month-progress-bar').style.width = mTotal > 0 ? Math.round(mDone / mTotal * 100) + '%' : '0%';
+}
+
+// ==================== 重点计划 ====================
+let keyPlans = [];
+async function loadKeyPlans() {
+  try {
+    let res = await API.getKeyPlans(monthKey());
+    keyPlans = res.keyplans;
+  } catch (e) { keyPlans = []; }
+  renderKeyPlans();
+}
+
+function renderKeyPlans() {
+  let list = document.getElementById('keyplan-list');
+  let html = '';
+  keyPlans.forEach((kp, idx) => {
+    html += '<li class="' + (kp.completed ? 'completed' : '') + '" onclick="toggleKeyPlan(' + idx + ',' + kp.id + ')">';
+    html += '<span class="check-box">' + (kp.completed ? '✓' : '') + '</span>';
+    html += '<span class="keyplan-text">' + escHtml(kp.content) + '</span>';
+    html += '<button class="delete-plan" onclick="event.stopPropagation();deleteKeyPlan(' + idx + ',' + kp.id + ')">×</button></li>';
+  });
+  if (keyPlans.length === 0) html = '<li style="padding:10px;color:#9aa0a6;font-size:12px;text-align:center;">暂无重点计划</li>';
+  list.innerHTML = html;
+}
+
+async function addKeyPlan() {
+  let input = document.getElementById('keyplan-input');
+  let content = input.value.trim();
+  if (!content) return;
+  if (keyPlans.length >= 10) { showToast('最多添加10条重点计划', 'error'); return; }
+  try {
+    await API.addKeyPlan({ month: monthKey(), content });
+    await loadKeyPlans();
+    input.value = '';
+    showToast('已添加', 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function toggleKeyPlan(idx, id) {
+  let newCompleted = !keyPlans[idx].completed;
+  try {
+    await API.updateKeyPlan(id, { completed: newCompleted });
+    keyPlans[idx].completed = newCompleted ? 1 : 0;
+    renderKeyPlans();
+  } catch (e) { showToast('操作失败', 'error'); }
+}
+
+async function deleteKeyPlan(idx, id) {
+  try {
+    await API.deleteKeyPlan(id);
+    keyPlans.splice(idx, 1);
+    renderKeyPlans();
+  } catch (e) { showToast('删除失败', 'error'); }
+}
+
+// ==================== 复盘反思 ====================
+async function loadReview() {
+  try {
+    let res = await API.getReview(monthKey());
+    document.getElementById('month-review').value = res.review || '';
+    document.getElementById('month-reflection').value = res.reflection || '';
+  } catch (e) { }
+}
+
+async function saveReview() {
+  try {
+    await API.saveReview({
+      month: monthKey(),
+      review: document.getElementById('month-review').value,
+      reflection: document.getElementById('month-reflection').value
+    });
+  } catch (e) { }
+}
+
+// ==================== 初始化计划页面 ====================
+async function initPlanPage() {
+  await loadMonthPlans();
+  renderCalendar();
+  renderMonthGrid();
+  await loadKeyPlans();
+  await loadReview();
+  updateStats();
+}
+
+// ==================== 管理员 ====================
+async function deleteUser(username) {
+  if (!confirm('确定要删除用户「' + username + '」及其所有计划数据吗？此操作不可恢复。')) return;
+  try {
+    await API.adminDeleteUser(username);
+    showToast('已删除用户：「' + username + '」', 'success');
+    initAdminPage();
+  } catch (e) { showToast('删除失败: ' + e.message, 'error'); }
+}
+
+async function initAdminPage() {
+  if (!currentUser || !currentUser.is_admin) { navigateTo('plan'); return; }
+  try {
+    let res = await API.adminUsers();
+    document.getElementById('admin-user-count').textContent = res.count;
+    let tbody = document.getElementById('admin-user-table');
+    let html = '';
+    res.users.forEach((u, i) => {
+      let regTime = u.created_at || '未知';
+      html += '<tr><td>' + (i+1) + '</td><td>' + escHtml(u.username) + '</td><td>' + u.phone + '</td><td>' + regTime + '</td>';
+      html += '<td><button onclick="deleteUser(\'' + escHtml(u.username) + '\')" style="color:#ea4335;border-color:#ea4335;padding:3px 10px;font-size:11px;">删除</button></td></tr>';
+    });
+    if (res.users.length === 0) html = '<tr><td colspan="5" style="text-align:center;color:#9aa0a6;padding:20px;">暂无注册用户</td></tr>';
+    tbody.innerHTML = html;
+  } catch (e) { navigateTo('plan'); }
+}
+
+// ==================== 键盘快捷键 ====================
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && document.activeElement === document.getElementById('keyplan-input')) {
+    e.preventDefault(); addKeyPlan();
+  }
+});
+
+// ==================== 初始化 ====================
+(async function init() {
+  let now = new Date();
+  calendarYear = now.getFullYear();
+  calendarMonth = now.getMonth() + 1;
+
+  try {
+    let res = await API.me();
+    if (res.user) {
+      currentUser = res.user;
+      document.getElementById('topbar-username').textContent = currentUser.username;
+      document.getElementById('btn-admin-entry').style.display = currentUser.is_admin ? 'inline-block' : 'none';
+      navigateTo('plan');
+      return;
+    }
+  } catch (e) { }
+  navigateTo('home');
+})();
+</script>
+</body>
+</html>
